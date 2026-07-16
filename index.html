@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DST 沃利料理助手</title>
+<style>
+:root{
+  --bg:#1e1b17; --panel:#2a251f; --panel2:#332c24; --line:#4a4033;
+  --text:#f2e9db; --muted:#b3a488; --accent:#d98f34; --accent2:#8fb14a;
+  --hunger:#c98b3a; --health:#c44b4b; --sanity:#6f8fd6; --warly:#b06fd0;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+header{background:linear-gradient(180deg,#3a3025,#2a251f);padding:14px 16px;border-bottom:2px solid var(--line);position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:20px;color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin-top:4px}
+nav{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.active{background:var(--accent);color:#221a10;font-weight:700;border-color:var(--accent)}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.tab{display:none}
+.tab.active{display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+input[type=text],select{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:8px 10px;border-radius:8px;font-size:14px}
+.seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px}
+.seg button{background:transparent;border:none;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+.seg button.active{background:var(--accent);color:#221a10;font-weight:700}
+h2.sec{font-size:16px;color:var(--accent2);border-bottom:1px solid var(--line);padding-bottom:6px;margin:18px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cardimg{width:44px;height:44px;object-fit:contain;flex:0 0 auto;image-rendering:auto}
+.en{font-size:11px;color:var(--muted);font-weight:400}
+.badge{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:700}
+.b-warly{background:var(--warly);color:#1a0f22}
+.b-common{background:#4a5a2f;color:#e8f0d0}
+.b-special{background:#5a3a2f;color:#f0d8c0}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0;font-size:13px}
+.st{display:flex;align-items:center;gap:3px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.d-h{background:var(--hunger)}.d-hp{background:var(--health)}.d-s{background:var(--sanity)}
+.pos{color:#9bd06b}.neg{color:#e07a7a}
+.rowlbl{font-size:12px;color:var(--muted);margin:8px 0 2px}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+.tag{background:var(--panel2);border:1px solid var(--line);font-size:11px;padding:2px 7px;border-radius:6px}
+.obtain{font-size:12.5px;color:var(--muted);margin-top:6px}
+.meta2{font-size:12px;color:var(--muted);margin:5px 0;padding:4px 6px;background:var(--panel2);border-radius:6px}
+.hintnote{font-size:12.5px;color:var(--accent);margin:5px 0;padding:4px 8px;background:var(--panel2);border-left:3px solid var(--accent);border-radius:4px}
+.typeChk{display:flex;gap:6px;flex-wrap:wrap}
+.typeChk label{display:flex;align-items:center;gap:4px;font-size:13px;background:var(--panel);border:1px solid var(--line);padding:5px 8px;border-radius:6px;cursor:pointer}
+.rlist{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rlink{background:var(--panel2);border:1px solid var(--accent);color:var(--accent);font-size:12px;padding:3px 8px;border-radius:6px;cursor:pointer}
+.rlink:hover{background:var(--accent);color:#221a10}
+.flink{cursor:pointer;color:var(--accent2);text-decoration:underline dotted}
+.ex{background:var(--panel2);border-radius:6px;padding:5px 8px;font-size:12.5px;margin:3px 0}
+.cond{font-size:12.5px;color:var(--muted);margin:4px 0;white-space:pre-line}
+details.fold{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+details.fold>summary{cursor:pointer;padding:10px 12px;font-weight:700;color:var(--accent2)}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;padding:6px 12px 12px}
+.chk label{display:flex;align-items:center;gap:5px;font-size:13px;background:var(--panel2);padding:5px 7px;border-radius:6px;cursor:pointer}
+.chk input{accent-color:var(--accent)}
+.specrow{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.specrow .fld{display:flex;flex-direction:column;gap:3px}
+.specrow label{font-size:12px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 10px}
+.count{font-size:13px;color:var(--accent);margin:8px 0}
+.warlynote{font-size:12px;color:var(--warly);margin-top:4px}
+.eff{font-size:12.5px;color:var(--warly);margin-top:4px}
+.searchbtn{background:var(--accent2);color:#1a2010;border:none;padding:9px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
+.pri{font-size:12px;color:var(--muted)}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍲 DST 沃利料理助手</h1>
+  <div class="note">資料來源：Don't Starve Together 官方遊戲腳本（cooking / preparedfoods / prefabs）。食譜條件、優先度、烹飪屬性、料理數值皆為遊戲原始值。少數稀有食材的「直接食用」數值以「—」標示。</div>
+  <nav>
+    <button data-tab="foods" class="active">① 食材資訊</button>
+    <button data-tab="recipes">② 食譜大全</button>
+    <button data-tab="finder">③ 智能查找</button>
+  </nav>
+</header>
+<main>
+  <!-- TAB 1 -->
+  <section id="foods" class="tab active">
+    <div class="toolbar">
+      <input type="text" id="foodSearch" placeholder="搜尋食材…">
+      <div class="seg" id="foodCatSeg">
+        <button data-c="all" class="active">全部</button>
+        <button data-c="common">常見</button>
+        <button data-c="special">特殊</button>
+      </div>
+    </div>
+    <div id="foodsCommon"></div>
+    <div id="foodsSpecial"></div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="recipes" class="tab">
+    <div class="toolbar">
+      <input type="text" id="recipeSearch" placeholder="搜尋料理…">
+      <div class="seg" id="recipeSort">
+        <button data-s="pri" class="active">依優先度</button>
+        <button data-s="h">飽食</button>
+        <button data-s="hp">生命</button>
+        <button data-s="sn">理智</button>
+      </div>
+      <label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="warlyOnly"> 只看沃利專屬</label>
+    </div>
+    <div id="recipeList" class="grid"></div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="finder" class="tab">
+    <div class="toolbar">
+      <span style="font-size:13px">家中食材模式：</span>
+      <div class="seg" id="modeSeg">
+        <button data-m="have" class="active">勾選「擁有」</button>
+        <button data-m="exclude">勾選「排除」</button>
+      </div>
+      <button class="rlink" id="clearChk">清空勾選</button>
+    </div>
+    <div class="hint" id="modeHint">勾選你家中<b>擁有</b>的食材；未勾選的視為沒有。</div>
+    <details class="fold" open><summary>常見食材</summary><div class="chk" id="chkCommon"></div></details>
+    <details class="fold"><summary>特殊食材</summary><div class="chk" id="chkSpecial"></div></details>
+
+    <div class="specrow">
+      <div class="fld"><label>指定食材 1</label><input id="spec0" list="foodDL" placeholder="輸入食材名…" autocomplete="off"></div>
+      <div class="fld"><label>指定食材 2</label><input id="spec1" list="foodDL" placeholder="輸入食材名…" autocomplete="off"></div>
+      <div class="fld"><label>指定食材 3</label><input id="spec2" list="foodDL" placeholder="輸入食材名…" autocomplete="off"></div>
+      <div class="fld"><label>指定食材 4</label><input id="spec3" list="foodDL" placeholder="輸入食材名…" autocomplete="off"></div>
+      <datalist id="foodDL"></datalist>
+      <div class="fld"><label>食物類型（可複選；不勾＝全部）</label>
+        <div class="typeChk" id="typeChk">
+          <label><input type="checkbox" class="tk" value="肉食">肉食</label>
+          <label><input type="checkbox" class="tk" value="素食">素食</label>
+          <label><input type="checkbox" class="tk" value="好東西">好東西</label>
+          <label><input type="checkbox" class="tk" value="通用">通用</label>
+          <label><input type="checkbox" class="tk" value="裝備">裝備</label>
+        </div>
+      </div>
+      <button class="searchbtn" id="doSearch">搜尋可製作料理</button>
+    </div>
+    <div class="hint">指定食材＝一定要用到的食材（不必填滿）。搜尋結果 = 用「擁有 / 未排除」食材、且包含所有指定食材、能實際做出的料理（已套用遊戲優先度判定）。</div>
+
+    <div class="toolbar" id="sortRow" style="display:none">
+      <span style="font-size:13px">排序：</span>
+      <div class="seg" id="resSort">
+        <button data-s="pri" class="active">預設</button>
+        <button data-s="h">飽食優先</button>
+        <button data-s="hp">生命優先</button>
+        <button data-s="sn">理智優先</button>
+      </div>
+    </div>
+    <div class="count" id="resCount"></div>
+    <div id="resList" class="grid"></div>
+  </section>
+</main>
+
+<script>
+/* ============ 資料 ============ */
+/* 食材：id, zh, en, cat(common/special), tags(烹飪鍋屬性), raw/cooked[飽食,生命,理智] 或 null, obtain */
+const FOODS=[{"id":"carrot","zh":"胡蘿蔔","en":"Carrot","cat":"common","tags":{"veggie":1},"raw":[12.5,1,0],"cooked":[12.5,3,0],"obtain":"農田種植（橢圓形種子）、草原地表採集"},{"id":"corn","zh":"玉米","en":"Corn","cat":"common","tags":{"veggie":1},"raw":[25,3,0],"cooked":[12.5,3,0],"obtain":"農田種植（簇狀種子）","note":"提示:烹煮後價值會降低"},{"id":"pumpkin","zh":"南瓜","en":"Pumpkin","cat":"common","tags":{"veggie":1},"raw":[37.5,3,0],"cooked":[37.5,8,0],"obtain":"農田種植（尖種子）"},{"id":"eggplant","zh":"茄子","en":"Eggplant","cat":"common","tags":{"veggie":1},"raw":[25,8,0],"cooked":[25,20,0],"obtain":"農田種植（漩渦種子）"},{"id":"potato","zh":"馬鈴薯","en":"Potato","cat":"common","tags":{"veggie":1},"raw":[12.5,-3,-5],"cooked":[25,20,0],"obtain":"農田種植（毛茸茸的種子）","note":"提示:烤來吃得飽足和血量恢復價值比放入料理高的多"},{"id":"tomato","zh":"番茄","en":"Toma Root","cat":"common","tags":{"veggie":1},"raw":[12.5,3,0],"cooked":[12.5,20,0],"obtain":"農田種植（帶刺的種子）"},{"id":"asparagus","zh":"蘆筍","en":"Asparagus","cat":"common","tags":{"veggie":1},"raw":[12.5,3,0],"cooked":[25,3,0],"obtain":"農田種植（筒狀種子）"},{"id":"onion","zh":"洋蔥","en":"Onion","cat":"common","tags":{"veggie":1},"raw":[9,0,-10],"cooked":[9,1,-5],"obtain":"農田種植（尖形種子）"},{"id":"garlic","zh":"大蒜","en":"Garlic","cat":"common","tags":{"veggie":1},"raw":[9,0,-10],"cooked":[9,1,-5],"obtain":"農田種植（種子莢）","note":"提示:沃利可製作蒜粉調味"},{"id":"pepper","zh":"辣椒","en":"Pepper","cat":"common","tags":{"veggie":1},"raw":[9,-20,-15],"cooked":[9,-3,-10],"obtain":"農田種植（狀種子）","note":"提示:沃利可製作蒜粉調味"},{"id":"cactus_meat","zh":"仙人掌肉","en":"Cactus Flesh","cat":"common","tags":{"veggie":1},"raw":[12.5,-3,-5],"cooked":[12.5,1,15],"obtain":"採集仙人掌(會扣血)"},{"id":"kelp","zh":"海帶","en":"Kelp","cat":"common","tags":{"veggie":0.5},"raw":[9,-1,-10],"cooked":[9,0,-5],"obtain":"採集公牛海帶"},{"id":"berries","zh":"漿果","en":"Berries","cat":"common","tags":{"fruit":0.5},"raw":[9,0,0],"cooked":[12.5,1,0],"obtain":"漿果叢採集"},{"id":"berries_juicy","zh":"多汁漿果","en":"Juicy Berries","cat":"common","tags":{"fruit":0.5},"raw":[12.5,1,0],"cooked":[19,3,0],"obtain":"多汁漿果叢採集"},{"id":"pomegranate","zh":"石榴","en":"Pomegranate","cat":"common","tags":{"fruit":1},"raw":[9,3,0],"cooked":[12.5,20,0],"obtain":"農田種植（風飄來的種子）"},{"id":"dragonfruit","zh":"火龍果","en":"Dragon Fruit","cat":"common","tags":{"fruit":1},"raw":[9,3,0],"cooked":[12.5,20,0],"obtain":"農田種植（球莖狀種子）","note":"提示:建議做成火龍果派"},{"id":"durian","zh":"榴槤","en":"Durian","cat":"common","tags":{"fruit":1,"monster":1},"raw":[25,-3,-5],"cooked":[25,0,-5],"obtain":"農田種植（脆籽莢）"},{"id":"watermelon","zh":"西瓜","en":"Watermelon","cat":"common","tags":{"fruit":1},"raw":[12.5,3,5],"cooked":[12.5,1,7.5],"obtain":"農田種植（方形種子）"},{"id":"cave_banana","zh":"香蕉","en":"Cave Banana","cat":"special","tags":{"fruit":1},"raw":[12.5,1,0],"cooked":[12.5,3,0],"obtain":"洞穴擊殺穴居猴、香蕉叢"},{"id":"fig","zh":"無花果","en":"Fig","cat":"special","tags":{"fruit":0.5},"raw":[12.5,0,0],"cooked":[19,1,0],"obtain":"紅樹林摘苔癬藤條採集"},{"id":"red_cap","zh":"紅蘑菇","en":"Red Cap","cat":"common","tags":{"veggie":0.5},"raw":[12.5,-20,0],"cooked":[0,1,-10],"obtain":"地表/洞穴白天採集"},{"id":"green_cap","zh":"綠蘑菇","en":"Green Cap","cat":"common","tags":{"veggie":0.5},"raw":[12.5,0,-50],"cooked":[0,-1,15],"obtain":"地表/洞穴黃昏採集"},{"id":"blue_cap","zh":"藍蘑菇","en":"Blue Cap","cat":"common","tags":{"veggie":0.5},"raw":[12.5,20,-15],"cooked":[0,-3,10],"obtain":"地表/洞穴夜晚採集"},{"id":"moon_cap","zh":"月亮蘑菇","en":"Moon Shroom","cat":"special","tags":{"veggie":0.5},"raw":[12.5,0,10],"cooked":[-12.5,0,-10],"obtain":"月島菌傘（滿月）","note":"提示:生吃會疊加催眠，熟食會解除"},{"id":"smallmeat","zh":"小肉","en":"Morsel","cat":"common","tags":{"meat":0.5},"raw":[12.5,0,-10],"cooked":[12.5,1,0],"obtain":"殺兔子、小型生物"},{"id":"drumstick","zh":"雞腿","en":"Drumstick","cat":"common","tags":{"meat":0.5},"raw":[12.5,0,-10],"cooked":[12.5,1,0],"obtain":"殺高腳鳥、打鳥類"},{"id":"froglegs","zh":"蛙腿","en":"Frog Legs","cat":"common","tags":{"meat":0.5},"raw":[12.5,0,-10],"cooked":[12.5,1,0],"obtain":"殺青蛙"},{"id":"meat","zh":"大肉","en":"Meat","cat":"special","tags":{"meat":1},"raw":[25,1,-10],"cooked":[25,3,0],"obtain":"殺大型生物（牛、蜘蛛女王等）"},{"id":"monstermeat","zh":"怪物肉","en":"Monster Meat","cat":"special","tags":{"meat":1,"monster":1},"raw":[19,-20,-15],"cooked":[19,-3,-10],"obtain":"殺豬人、蜘蛛等怪物","note":"提示:烹飪時注意怪物度"},{"id":"batwing","zh":"蝙蝠翅膀","en":"Batilisk Wing","cat":"special","tags":{"meat":0.5},"raw":[12.5,3,-10],"cooked":[18.75,8,0],"obtain":"殺洞穴蝙蝠"},{"id":"plantmeat","zh":"葉肉","en":"Leafy Meat","cat":"common","tags":{"meat":1},"raw":[12.5,0,-10],"cooked":[19,1,0],"obtain":"殺食人花、仙人掌怪等植物生物","note":"提示:放入兩塊容易做出葉肉糕(不推薦)"},{"id":"fishmeat","zh":"生魚肉","en":"Raw Fish","cat":"common","tags":{"meat":1,"fish":1},"raw":[25,8,0],"cooked":[25,8,0],"obtain":"處理大型海魚"},{"id":"fishmeat_small","zh":"小魚塊","en":"Fish Morsel","cat":"common","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":[12.5,1,0],"obtain":"殺池塘魚、處理小魚"},{"id":"barnacle","zh":"藤壺","en":"Barnacle","cat":"special","tags":{"meat":0.25,"fish":0.25},"raw":[12.5,0,-5],"cooked":[12.5,1,0],"obtain":"海洋藤壺採集"},{"id":"meat_dried","zh":"肉乾","en":"Jerky","cat":"common","tags":{"meat":1},"raw":null,"cooked":[25,20,15],"obtain":"大肉放乾燥架製成"},{"id":"smallmeat_dried","zh":"小肉乾","en":"Small Jerky","cat":"common","tags":{"meat":0.5},"raw":null,"cooked":[12.5,8,10],"obtain":"小肉放乾燥架製成"},{"id":"monstermeat_dried","zh":"怪物肉乾","en":"Monster Jerky","cat":"special","tags":{"meat":1,"monster":1},"raw":null,"cooked":[19,-3,-5],"obtain":"怪物肉放乾燥架製成","note":"提示:烹飪時須注意怪物度"},{"id":"egg","zh":"蛋","en":"Egg","cat":"common","tags":{"egg":1},"raw":[9,0,0],"cooked":[12.5,3,0],"obtain":"餵食鳥籠中的鳥肉類"},{"id":"tallbirdegg","zh":"高腳鳥蛋","en":"Tallbird Egg","cat":"special","tags":{"egg":4},"raw":[25,3,0],"cooked":[37.5,0,0],"obtain":"高腳鳥巢偷取"},{"id":"honey","zh":"蜂蜜","en":"Honey","cat":"common","tags":{"sweetener":1},"raw":[9,3,0],"cooked":null,"obtain":"蜂箱採集、擊殺蜜蜂","note":"提示:沃利可製作蒜粉調味"},{"id":"honeycomb","zh":"蜂巢","en":"Honeycomb","cat":"special","tags":{"sweetener":1},"raw":null,"cooked":null,"obtain":"殺蜂巢（遊戲內不可直接食用，僅供烹飪）","noeat":true},{"id":"royal_jelly","zh":"蜂王漿","en":"Royal Jelly","cat":"special","tags":{"sweetener":3},"raw":[12.5,40,15],"cooked":null,"obtain":"殺死女王蜂"},{"id":"butter","zh":"奶油","en":"Butter","cat":"special","tags":{"dairy":1},"raw":[25,40,0],"cooked":null,"obtain":"蝴蝶稀有掉落","note":"稀有物品請謹慎對待！"},{"id":"milkywhites","zh":"乳白物","en":"Milky Whites","cat":"special","tags":{"dairy":1},"raw":[12.5,8,-20],"cooked":null,"obtain":"擊殺恐怖之眼","note":"提示:建議做成冰淇淋"},{"id":"goatmilk","zh":"電羊奶","en":"Electric Milk","cat":"special","tags":{"dairy":1},"raw":[12.5,3,10],"cooked":null,"obtain":"擊殺充電的伏特山羊","note":"提示:建議做成冰淇淋"},{"id":"twigs","zh":"樹枝","en":"Twigs","cat":"common","tags":{"inedible":1},"raw":null,"cooked":null,"obtain":"樹枝叢採集、砍多枝樹","noeat":true},{"id":"ice","zh":"冰","en":"Ice","cat":"common","tags":{"frozen":1},"raw":[2,0.5,0],"cooked":null,"obtain":"迷你冰川採集、冰河","note":"提示:容易取得可做填充物"},{"id":"mandrake","zh":"曼德拉草","en":"Mandrake","cat":"special","tags":{"veggie":1,"magic":1},"raw":[75,60,0],"cooked":[150,100,0],"obtain":"白天採集曼德拉草","note":"提示:未做成料理吃則會被施加催眠"},{"id":"cactus_flower","zh":"仙人掌花","en":"Cactus Flower","cat":"special","tags":{"veggie":0.5},"raw":[12.5,8,5],"cooked":null,"obtain":"採集開花仙人掌（夏季）"},{"id":"mole","zh":"鼴鼠","en":"Moleworm","cat":"common","tags":{"meat":0.5},"raw":null,"cooked":null,"obtain":"用鎚子敲擊地面鼴鼠"},{"id":"rock_avocado_fruit_ripe","zh":"成熟石果","en":"Ripe Stone Fruit","cat":"special","tags":{"veggie":1},"raw":null,"cooked":null,"obtain":"月島採集石果樹"},{"id":"acorn","zh":"樺樹種子","en":"Acorn","cat":"common","tags":{"seed":1},"raw":[0,0,0],"cooked":[9,1,0],"obtain":"砍倒最大型的樺樹掉落"},{"id":"forgetmelots","zh":"必忘我","en":"Forget-Me-Lots","cat":"special","tags":{"decoration":1},"raw":[0,0,1],"cooked":null,"obtain":"收穫農地雜草必忘我"},{"id":"wormlight","zh":"發光漿果","en":"Glow Berry","cat":"special","tags":{"fruit":1},"raw":[25,11,-10],"cooked":null,"obtain":"深淵蟲掉落"},{"id":"wormlight_lesser","zh":"小發光漿果","en":"Lesser Glow Berry","cat":"special","tags":{"fruit":0.5},"raw":[12.5,3,-10],"cooked":null,"obtain":"摘採神秘植物"},{"id":"lightninggoathorn","zh":"伏特羊角","en":"Volt Goat Horn","cat":"special","tags":{"inedible":1},"raw":null,"cooked":null,"obtain":"擊殺伏特山羊","noeat":true},{"id":"nightmarefuel","zh":"惡夢燃料","en":"Nightmare Fuel","cat":"special","tags":{"inedible":1,"magic":1},"raw":null,"cooked":null,"obtain":"殺暗影生物、理智低時採集","noeat":true},{"id":"boneshard","zh":"骨頭碎片","en":"Bone Shards","cat":"special","tags":{"inedible":1},"raw":null,"cooked":null,"obtain":"敲碎骨堆","noeat":true},{"id":"eel","zh":"鰻魚","en":"Eel","cat":"special","tags":{"meat":0.5,"fish":1},"raw":[9,3,0],"cooked":[12.5,8,0],"obtain":"洞穴池塘釣魚"},{"id":"wobster_sheller_land","zh":"龍蝦","en":"Wobster","cat":"special","tags":{"meat":1,"fish":1},"raw":null,"cooked":null,"obtain":"海洋"},{"id":"trunk_summer","zh":"象鼻","en":"Koalefant Trunk","cat":"special","tags":{"meat":1},"raw":null,"cooked":null,"obtain":"獵殺考拉象"},{"id":"trunk_winter","zh":"冬象鼻","en":"Winter Koalefant Trunk","cat":"special","tags":{"meat":1},"raw":null,"cooked":null,"obtain":"獵殺冬季考拉象"},{"id":"cutlichen","zh":"苔癬","en":"Cut Lichen","cat":"special","tags":{"veggie":1},"raw":[12.5,3,-5],"cooked":null,"obtain":"採集苔癬"},{"id":"butterflywings","zh":"蝴蝶翅膀","en":"Butterfly Wings","cat":"common","tags":{"decoration":2},"raw":[9,8,0],"cooked":null,"obtain":"擊殺蝴蝶"},{"id":"moonbutterflywings","zh":"月蛾翅膀","en":"Moon Moth Wings","cat":"special","tags":{"decoration":2},"raw":[9,8,15],"cooked":null,"obtain":"擊殺月亮蛾"},{"id":"batnose","zh":"裸露鼻孔","en":"Naked Nostrils","cat":"special","tags":{"meat":0.5},"raw":[12.5,3,-10],"cooked":[19,8,0],"obtain":"擊殺裸鼴蝠"},{"id":"pondfish","zh":"淡水魚","en":"Freshwater Fish","cat":"common","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"池塘釣魚"},{"id":"ancientfruit_nightvision","zh":"夜莓","en":"Ancient Fruit","cat":"special","tags":{"fruit":1},"raw":null,"cooked":null,"obtain":"採集陰鬱之棘","note":"生吃會獲得4分鐘夜視效果"},{"id":"oceanfish_small_1_inv","zh":"小孔雀魚","en":"Runty Guppy","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"海洋釣魚（淺海）"},{"id":"oceanfish_small_2_inv","zh":"針鼻噴墨魚","en":"Needlenose Squirt","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"海洋釣魚"},{"id":"oceanfish_small_3_inv","zh":"小餌魚","en":"Bitty Baitfish","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"海洋釣魚(淺海)"},{"id":"oceanfish_small_4_inv","zh":"鮭魚苗","en":"Smolt Fry","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"海洋釣魚(淺海)"},{"id":"oceanfish_small_5_inv","zh":"爆米花魚","en":"Popperfish","cat":"special","tags":{"veggie":1},"raw":[12.5,3,0],"cooked":null,"obtain":"海洋釣魚(淺海)","note":"提示:與爆米花相同"},{"id":"oceanfish_small_6_inv","zh":"落葉比目魚","en":"Fallounder","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,0,-10],"cooked":null,"obtain":"海洋釣魚（秋季）"},{"id":"oceanfish_small_7_inv","zh":"花瓣鮪魚","en":"Bloomfin Tuna","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,0,-10],"cooked":null,"obtain":"海洋釣魚（春季）"},{"id":"oceanfish_small_8_inv","zh":"炙熱太陽魚","en":"Scorching Sunfish","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"海洋釣魚（夏季）","note":"提示:放在地上會發光並點燃物品(本身有熱度)"},{"id":"oceanfish_small_9_inv","zh":"口水魚","en":"Sprinkler","cat":"special","tags":{"meat":0.5,"fish":0.5},"raw":[12.5,1,0],"cooked":null,"obtain":"海洋釣魚(海草周圍)"},{"id":"oceanfish_medium_1_inv","zh":"泥魚","en":"Mudfish","cat":"special","tags":{"meat":1,"fish":1},"raw":[25,8,0],"cooked":null,"obtain":"海洋釣魚(中層海)"},{"id":"oceanfish_medium_2_inv","zh":"斑魚","en":"Deep Bass","cat":"special","tags":{"meat":1,"fish":1},"raw":[25,8,0],"cooked":null,"obtain":"海洋釣魚(深海)"},{"id":"oceanfish_medium_3_inv","zh":"浮誇獅子魚","en":"Dandy Lionfish","cat":"special","tags":{"meat":1,"fish":1},"raw":[25,8,0],"cooked":null,"obtain":"海洋釣魚（險惡水域）"},{"id":"oceanfish_medium_4_inv","zh":"黑鯰魚","en":"Black Catfish","cat":"special","tags":{"meat":1,"fish":1},"raw":[25,8,0],"cooked":null,"obtain":"海洋釣魚（洶湧水域）"},{"id":"oceanfish_medium_5_inv","zh":"玉米鱈魚","en":"Corn Cod","cat":"special","tags":{"veggie":1},"raw":[25,3,0],"cooked":null,"obtain":"海洋釣魚(中層海)","note":"提示:與玉米相同"},{"id":"oceanfish_medium_8_inv","zh":"冰鲷鱼","en":"Ice Bream","cat":"special","tags":{"meat":1,"fish":1,"frozen":1},"raw":[25,8,0],"cooked":null,"obtain":"海洋釣魚（冬季）","note":"提示:帶冰度"},{"id":"oceanfish_medium_9_inv","zh":"甜味魚","en":"Sweetish Fish","cat":"special","tags":{"meat":1,"fish":1},"raw":[25,8,0],"cooked":null,"obtain":"海洋釣魚（紅樹林）"},{"id":"fishmeat_small_dried","zh":"小魚乾","en":"Small Fishy Jerky","cat":"common","tags":{"meat":0.5,"fish":0.5},"raw":null,"cooked":[12.5,15,20],"obtain":"乾燥架烘乾小魚肉塊"},{"id":"heat_gland","zh":"火腺","en":"Heat Gland","cat":"special","tags":{"meat":0.5,"monster":0.5},"raw":[18.75,8,-10],"cooked":[25,20,-5],"obtain":"擊殺地熱螨","note":"提示:生吃會倒致過熱"},{"id":"fishmeat_dried","zh":"大魚乾","en":"Fishy Jerky","cat":"common","tags":{"meat":1,"fish":1},"raw":null,"cooked":[25,30,15],"obtain":"乾燥架烘乾魚肉塊"}];
+const F={}; FOODS.forEach(f=>F[f.id]=f);
+function n(x){return x||0}
+const RECIPES=[
+{id:"meatballs",zh:"肉丸",en:"Meatballs",warly:0,h:62.5,hp:3,sn:5,pri:-1,eff:"",condA:"肉度≧0.5\n不可食用度=0",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.meat&&!T.inedible,ex:[["smallmeat","berries","berries","berries"],["smallmeat","carrot","carrot","carrot"]]},
+{id:"bonestew",zh:"肉湯",en:"Meaty Stew",warly:0,h:150,hp:12,sn:5,pri:0,eff:"",condA:"肉度≧3\n不可食用度=0",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.meat&&T.meat>=3&&!T.inedible,ex:[["meat","meat","meat","meat"],["meat","meat","meat","carrot"]]},
+{id:"baconeggs",zh:"培根煎蛋",en:"Bacon and Eggs",warly:0,h:75,hp:20,sn:5,pri:10,eff:"",condA:"蛋度>1\n肉度>1\n菜度=0",condS:"—",perish:20,perishI:40,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.egg&&T.egg>1&&T.meat&&T.meat>1&&!T.veggie,ex:[["meat","meat","egg","egg"],["meat","meat","meat","tallbirdegg"]]},
+{id:"kabobs",zh:"烤肉串",en:"Kabobs",warly:0,h:37.5,hp:3,sn:5,pri:5,eff:"",condA:"肉度≧0.5\n怪物度≦1\n不可食用度=1",condS:"樹枝≧1",perish:15,perishI:30,ftype:"肉食",temp:"熱食（+40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>T.meat&&N.twigs&&(!T.monster||T.monster<=1)&&(T.inedible&&T.inedible<=1),ex:[["meat","onion","eggplant","twigs"],["smallmeat","carrot","carrot","twigs"]]},
+{id:"honeyham",zh:"蜜汁火腿",en:"Honey Ham",warly:0,h:75,hp:30,sn:5,pri:2,eff:"",condA:"肉度>1.5\n不可食用度=0",condS:"蜂蜜≧1",perish:15,perishI:30,ftype:"肉食",temp:"熱食（+40°）/ 持續約 45 秒",note:"",equip:0,test:(N,T)=>N.honey&&T.meat&&T.meat>1.5&&!T.inedible,ex:[["honey","meat","meat","carrot"],["honey","meat","meat","meat"]]},
+{id:"honeynuggets",zh:"蜜汁滷肉",en:"Honey Nuggets",warly:0,h:37.5,hp:20,sn:5,pri:2,eff:"",condA:"0.5 ≦ 肉度 ≦ 1.5\n不可食用度=0",condS:"蜂蜜≧1",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.honey&&T.meat&&T.meat<=1.5&&!T.inedible,ex:[["honey","smallmeat","smallmeat","berries"],["honey","smallmeat","carrot","carrot"]]},
+{id:"dragonpie",zh:"火龍果派",en:"Dragonpie",warly:0,h:75,hp:40,sn:5,pri:1,eff:"",condA:"肉度=0",condS:"火龍果≧1",perish:15,perishI:30,ftype:"素食",temp:"熱食（+40°）/ 持續約 45 秒",note:"",equip:0,test:(N,T)=>N.dragonfruit&&!T.meat,ex:[["dragonfruit","dragonfruit","potato","potato"],["dragonfruit","carrot","carrot","carrot"]]},
+{id:"perogies",zh:"波蘭餃子",en:"Pierogi",warly:0,h:37.5,hp:40,sn:5,pri:5,eff:"",condA:"蛋度≧1\n肉度≧0.5\n菜度≧0.5\n不可食用度=0",condS:"—",perish:20,perishI:40,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.egg&&T.meat&&T.veggie&&T.veggie>=0.5&&!T.inedible,ex:[["meat","egg","carrot","carrot"],["smallmeat","egg","potato","carrot"]]},
+{id:"turkeydinner",zh:"火雞大餐",en:"Turkey Dinner",warly:0,h:75,hp:20,sn:5,pri:10,eff:"",condA:"肉度>1\n(菜度≧0.5 或 水果度≧0.5)",condS:"雞腿≧1",perish:6,perishI:12,ftype:"肉食",temp:"熱食（+40°）/ 持續約 45 秒",note:"",equip:0,test:(N,T)=>N.drumstick&&N.drumstick>1&&T.meat&&T.meat>1&&((T.veggie&&T.veggie>=0.5)||T.fruit),ex:[["drumstick","drumstick","meat","berries"],["drumstick","drumstick","meat","carrot"]]},
+{id:"ratatouille",zh:"蔬菜雜燴",en:"Ratatouille",warly:0,h:25,hp:3,sn:5,pri:0,eff:"",condA:"菜度≧0.5\n肉度、不可食用度=0",condS:"—",perish:15,perishI:30,ftype:"素食",temp:"—",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>!T.meat&&T.veggie&&T.veggie>=0.5&&!T.inedible,ex:[["carrot","carrot","carrot","carrot"],["carrot","red_cap","berries","carrot"]]},
+{id:"stuffedeggplant",zh:"焗茄子",en:"Stuffed Eggplant",warly:0,h:37.5,hp:3,sn:5,pri:1,eff:"",condA:"菜度>1",condS:"茄子≧1",perish:15,perishI:30,ftype:"素食",temp:"熱食（+40°）/ 持續約 15 秒",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>N.eggplant&&T.veggie&&T.veggie>1,ex:[["eggplant","potato","onion","garlic"],["eggplant","carrot","carrot","carrot"]]},
+{id:"asparagussoup",zh:"蘆筍湯",en:"Asparagus Soup",warly:0,h:18.75,hp:20,sn:5,pri:10,eff:"",condA:"菜度>2\n肉度、不可食用度=0",condS:"蘆筍≧1",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.asparagus&&T.veggie&&T.veggie>2&&!T.meat&&!T.inedible,ex:[["asparagus","asparagus","potato","onion"],["asparagus","carrot","carrot","carrot"]]},
+{id:"mashedpotatoes",zh:"奶油土豆泥",en:"Creamy Potato Purée",warly:0,h:37.5,hp:20,sn:33,pri:20,eff:"",condA:"肉度、不可食用度=0",condS:"大蒜≧1\n(馬鈴薯≧2 或 馬鈴薯≧2 或 馬鈴薯≧1)",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>((N.potato&&N.potato>1)||(N.potato_cooked&&N.potato_cooked>1)||(N.potato&&N.potato_cooked))&&N.garlic&&!T.meat&&!T.inedible,ex:[["potato","potato","garlic","onion"],["potato","potato","garlic","carrot"]]},
+{id:"potatotornado",zh:"花式迴旋塊莖",en:"Potato Tornado",warly:0,h:37.5,hp:3,sn:15,pri:10,eff:"",condA:"怪物度≦1\n1 ≦ 不可食用度 ≦ 2\n肉度=0",condS:"樹枝≧1\n馬鈴薯≧1",perish:10,perishI:20,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.potato&&N.twigs&&(!T.monster||T.monster<=1)&&!T.meat&&(T.inedible&&T.inedible<=2),ex:[["potato","twigs","twigs","carrot"],["potato","potato","twigs","twigs"]]},
+{id:"salsa",zh:"莎莎醬",en:"Salsa Fresca",warly:0,h:25,hp:3,sn:33,pri:20,eff:"",condA:"肉度、不可食用度、蛋度=0",condS:"洋蔥≧1\n番茄≧1",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.tomato&&N.onion&&!T.meat&&!T.inedible&&!T.egg,ex:[["tomato","onion","carrot","carrot"],["tomato","onion","tomato","onion"]]},
+{id:"pepperpopper",zh:"爆炒填餡辣椒",en:"Stuffed Pepper Poppers",warly:0,h:25,hp:30,sn:-5,pri:20,eff:"",condA:"0.5 ≦ 肉度 ≦ 1.5\n不可食用度=0",condS:"辣椒≧1",perish:15,perishI:30,ftype:"肉食",temp:"熱食（+40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>N.pepper&&T.meat&&T.meat<=1.5&&!T.inedible,ex:[["pepper","smallmeat","smallmeat","potato"],["pepper","meat","carrot","carrot"]]},
+{id:"hotchili",zh:"辣椒燉肉",en:"Spicy Chili",warly:0,h:37.5,hp:20,sn:0,pri:10,eff:"",condA:"肉度≧1.5\n菜度≧1.5",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"熱食（+40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>T.meat&&T.veggie&&T.meat>=1.5&&T.veggie>=1.5,ex:[["meat","meat","tomato","pepper"],["meat","meat","carrot","carrot"]]},
+{id:"flowersalad",zh:"鮮花沙拉",en:"Flower Salad",warly:0,h:12.5,hp:40,sn:5,pri:10,eff:"",condA:"菜度≧2\n肉度、不可食用度、蛋度、糖度、水果度=0",condS:"仙人掌花≧1",perish:6,perishI:12,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.cactus_flower&&T.veggie&&T.veggie>=2&&!T.meat&&!T.inedible&&!T.egg&&!T.sweetener&&!T.fruit,ex:[["cactus_flower","carrot","carrot","carrot"],["cactus_flower","potato","onion","carrot"]]},
+{id:"guacamole",zh:"酪梨醬",en:"Guacamole",warly:0,h:37.5,hp:20,sn:0,pri:10,eff:"",condA:"水果度=0",condS:"鼴鼠≧1\n(成熟石果≧1 或 仙人掌肉≧1)",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.mole&&(N.rock_avocado_fruit_ripe||N.cactus_meat)&&!T.fruit,ex:[["mole","rock_avocado_fruit_ripe","rock_avocado_fruit_ripe","corn"],["mole","cactus_meat","carrot","carrot"]]},
+{id:"fishsticks",zh:"炸魚條",en:"Fish Sticks",warly:0,h:37.5,hp:40,sn:5,pri:10,eff:"",condA:"魚度≧0.5\n不可食用度=1",condS:"樹枝≧1",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.fish&&N.twigs&&(T.inedible&&T.inedible<=1),ex:[["fishmeat_small","fishmeat_small","fishmeat_small","twigs"],["fishmeat","fishmeat_small","twigs","carrot"]]},
+{id:"fishtacos",zh:"魚肉塔可",en:"Fish Tacos",warly:0,h:37.5,hp:20,sn:5,pri:10,eff:"",condA:"魚度≧0.5",condS:"玉米≧1",perish:6,perishI:12,ftype:"肉食",temp:"—",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>T.fish&&N.corn,ex:[["fishmeat_small","fishmeat_small","corn","onion"],["fishmeat","corn","carrot","carrot"]]},
+{id:"ceviche",zh:"酸橘汁醃魚",en:"Ceviche",warly:0,h:25,hp:20,sn:5,pri:20,eff:"",condA:"魚度≧2\n冰度≧1\n不可食用度、蛋度=0",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"冷食（−40°）/ 持續約 45 秒",note:"",equip:0,test:(N,T)=>T.fish&&T.fish>=2&&T.frozen&&!T.inedible&&!T.egg,ex:[["fishmeat","fishmeat","ice","ice"],["fishmeat","fishmeat_small","fishmeat_small","ice"]]},
+{id:"californiaroll",zh:"加州捲",en:"California Roll",warly:0,h:37.5,hp:20,sn:10,pri:20,eff:"",condA:"魚度≧1",condS:"海帶=2",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>((n(N.kelp))===2)&&T.fish&&T.fish>=1,ex:[["kelp","kelp","fishmeat_small","fishmeat_small"],["kelp","kelp","fishmeat","fishmeat_small"]]},
+{id:"seafoodgumbo",zh:"海鮮濃湯",en:"Seafood Gumbo",warly:0,h:37.5,hp:40,sn:20,pri:10,eff:"",condA:"魚度>2",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.fish&&T.fish>2,ex:[["eel","eel","eel","carrot"],["eel","eel","eel","eel"]]},
+{id:"surfnturf",zh:"海陸大餐",en:"Surf 'n' Turf",warly:0,h:37.5,hp:60,sn:33,pri:30,eff:"",condA:"肉度≧2.5\n魚度≧1.5\n冰度=0",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.meat&&T.meat>=2.5&&T.fish&&T.fish>=1.5&&!T.frozen,ex:[["meat","meat","fishmeat","fishmeat"],["meat","fishmeat","fishmeat","meat"]]},
+{id:"unagi",zh:"鰻魚料理",en:"Unagi",warly:0,h:37.5,hp:20,sn:5,pri:20,eff:"",condA:"",condS:"鰻魚≧1\n(苔癬≧1 或 海帶≧1)",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>(N.cutlichen||N.kelp)&&(N.eel),ex:[["eel","kelp","carrot","carrot"],["eel","cutlichen","kelp","carrot"]]},
+{id:"lobsterbisque",zh:"龍蝦冷湯",en:"Lobster Bisque",warly:0,h:25,hp:60,sn:10,pri:30,eff:"",condA:"冰度≧1",condS:"龍蝦≧1",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"提示：需要活龍蝦",equip:0,test:(N,T)=>N.wobster_sheller_land&&T.frozen,ex:[["wobster_sheller_land","ice","carrot","carrot"],["wobster_sheller_land","ice","ice","ice"]]},
+{id:"lobsterdinner",zh:"龍蝦大餐",en:"Lobster Dinner",warly:0,h:37.5,hp:60,sn:50,pri:25,eff:"",condA:"肉度≧1\n魚度≧1\n冰度=0",condS:"奶油≧1\n龍蝦≧1",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.wobster_sheller_land&&N.butter&&(T.meat&&T.meat>=1)&&(T.fish&&T.fish>=1)&&!T.frozen,ex:[["wobster_sheller_land","butter","meat","carrot"]]},
+{id:"waffles",zh:"鬆餅(華夫餅)",en:"Waffles",warly:0,h:37.5,hp:60,sn:5,pri:10,eff:"",condA:"蛋度≧1",condS:"奶油≧1\n(漿果≧1 或 多汁漿果≧1)",perish:6,perishI:12,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.butter&&(N.berries||N.berries_juicy)&&T.egg,ex:[["butter","berries","egg","egg"],["butter","berries_juicy","egg","carrot"]]},
+{id:"trailmix",zh:"什錦堅果",en:"Trail Mix",warly:0,h:12.5,hp:30,sn:5,pri:10,eff:"",condA:"種子度≧1\n水果度≧1\n肉度、菜度、蛋度、乳製品度=0",condS:"樺樹種子≧1\n(漿果≧1 或 多汁漿果≧1)",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.acorn&&T.seed&&T.seed>=1&&(N.berries||N.berries_juicy)&&T.fruit&&T.fruit>=1&&!T.meat&&!T.veggie&&!T.egg&&!T.dairy,ex:[["acorn","acorn","berries","berries"],["acorn","berries","berries","berries"]]},
+{id:"fruitmedley",zh:"水果聖代",en:"Fruit Medley",warly:0,h:25,hp:20,sn:5,pri:0,eff:"",condA:"水果度≧3\n肉度、菜度=0",condS:"—",perish:6,perishI:12,ftype:"素食",temp:"冷食（−40°）/ 持續約 15 秒",note:"",equip:0,test:(N,T)=>T.fruit&&T.fruit>=3&&!T.meat&&!T.veggie,ex:[["watermelon","watermelon","watermelon","pomegranate"],["watermelon","watermelon","watermelon","berries"]]},
+{id:"jammypreserves",zh:"果醬",en:"Fist Full of Jam",warly:0,h:37.5,hp:3,sn:5,pri:0,eff:"",condA:"水果度≧0.5\n肉度、菜度、不可食用度=0",condS:"—",perish:15,perishI:30,ftype:"素食",temp:"—",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>T.fruit&&!T.meat&&!T.veggie&&!T.inedible,ex:[["berries","berries","berries","berries"],["pomegranate","berries","berries","berries"]]},
+{id:"icecream",zh:"冰淇淋",en:"Ice Cream",warly:0,h:25,hp:0,sn:50,pri:10,eff:"",condA:"冰度≧1\n乳製品度≧1\n糖度≧1\n肉度、菜度、不可食用度、蛋度=0",condS:"—",perish:3,perishI:6,ftype:"好東西",temp:"冷食（−40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>T.frozen&&T.dairy&&T.sweetener&&!T.meat&&!T.veggie&&!T.inedible&&!T.egg,ex:[["ice","milkywhites","honey","berries"],["ice","butter","honey","berries"]]},
+{id:"watermelonicle",zh:"西瓜冰",en:"Melonsicle",warly:0,h:12.5,hp:3,sn:20,pri:10,eff:"",condA:"冰度≧1\n肉度、菜度、蛋度=0",condS:"樹枝≧1\n西瓜≧1",perish:3,perishI:6,ftype:"素食",temp:"冷食（−40°）/ 持續約 45 秒",note:"",equip:0,test:(N,T)=>N.watermelon&&T.frozen&&N.twigs&&!T.meat&&!T.veggie&&!T.egg,ex:[["watermelon","ice","twigs","berries"],["watermelon","ice","ice","twigs"]]},
+{id:"taffy",zh:"太妃糖",en:"Taffy",warly:0,h:25,hp:-3,sn:15,pri:10,eff:"",condA:"糖度≧3\n肉度=0",condS:"—",perish:15,perishI:30,ftype:"好東西",temp:"—",note:"",equip:0,test:(N,T)=>T.sweetener&&T.sweetener>=3&&!T.meat,ex:[["honey","honey","honey","berries"],["honey","honey","honey","pomegranate"]]},
+{id:"jellybean",zh:"糖豆",en:"Jellybeans",warly:0,h:0,hp:0,sn:5,pri:12,eff:"食用後持續回復生命（總量約 +120，分多次回血；不會腐爛）",condA:"不可食用度、怪物度=0",condS:"蜂王漿≧1",perish:"不會腐爛",perishI:"不會腐爛",ftype:"好東西",temp:"—",note:"",equip:0,test:(N,T)=>N.royal_jelly&&!T.inedible&&!T.monster,ex:[["royal_jelly","carrot","carrot","carrot"]]},
+{id:"pumpkincookie",zh:"南瓜餅乾",en:"Pumpkin Cookie",warly:0,h:37.5,hp:0,sn:15,pri:10,eff:"",condA:"糖度≧2",condS:"南瓜≧1",perish:10,perishI:20,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.pumpkin&&T.sweetener&&T.sweetener>=2,ex:[["pumpkin","honey","honey","berries"],["pumpkin","honey","honey","carrot"]]},
+{id:"butterflymuffin",zh:"蝴蝶鬆餅",en:"Butter Muffin",warly:0,h:37.5,hp:20,sn:5,pri:1,eff:"",condA:"菜度≧0.5\n肉度=0",condS:"蝴蝶翅膀≧1",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.butterflywings&&!T.meat&&T.veggie&&T.veggie>=0.5,ex:[["butterflywings","carrot","carrot","carrot"],["butterflywings","potato","onion","carrot"]]},
+{id:"frogglebunwich",zh:"蛙腿三明治",en:"Froggle Bunwich",warly:0,h:37.5,hp:20,sn:5,pri:1,eff:"",condA:"菜度≧0.5",condS:"蛙腿≧1",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.froglegs&&T.veggie&&T.veggie>=0.5,ex:[["froglegs","red_cap","carrot","carrot"],["froglegs","carrot","carrot","carrot"]]},
+{id:"mandrakesoup",zh:"曼德拉草湯",en:"Mandrake Soup",warly:0,h:150,hp:100,sn:5,pri:10,eff:"",condA:"",condS:"曼德拉草≧1",perish:6,perishI:12,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>N.mandrake,ex:[["mandrake","carrot","carrot","carrot"],["mandrake","meat","potato","onion"]]},
+{id:"monsterlasagna",zh:"怪物千層麵",en:"Monster Lasagna",warly:0,h:37.5,hp:-20,sn:-20,pri:10,eff:"",condA:"怪物度≧2\n不可食用度=0",condS:"—",perish:6,perishI:12,ftype:"肉食（怪物）",temp:"—",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>T.monster&&T.monster>=2&&!T.inedible,ex:[["monstermeat","monstermeat","carrot","carrot"],["monstermeat","monstermeat","monstermeat","berries"]]},
+{id:"powcake",zh:"粉末蛋糕",en:"Powdercake",warly:0,h:0,hp:-3,sn:0,pri:10,eff:"",condA:"",condS:"玉米≧1\n蜂蜜≧1\n樹枝≧1",perish:"永不腐爛",perishI:"永不腐爛",ftype:"素食",temp:"—",note:"提示：幾乎不會腐壞",equip:0,test:(N,T)=>N.twigs&&N.honey&&N.corn,ex:[["honey","corn","twigs","twigs"]]},
+{id:"veggieomlet",zh:"早餐鍋",en:"Breakfast Skillet",warly:0,h:37.5,hp:20,sn:5,pri:1,eff:"",condA:"蛋度≧1\n菜度≧1\n肉度、乳製品度=0",condS:"—",perish:20,perishI:40,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.egg&&T.egg>=1&&T.veggie&&T.veggie>=1&&!T.meat&&!T.dairy,ex:[["egg","carrot","carrot","carrot"],["egg","potato","onion","carrot"]]},
+{id:"justeggs",zh:"炒蛋",en:"Just Eggs",warly:0,h:50,hp:3,sn:5,pri:0,eff:"",condA:"蛋度≧3",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.egg&&T.egg>=3,ex:[["egg","egg","egg","egg"],["egg","egg","egg","ice"]]},
+{id:"talleggs",zh:"蘇格蘭高鳥蛋",en:"Tall Scotch Eggs",warly:0,h:150,hp:60,sn:5,pri:10,eff:"",condA:"菜度≧1",condS:"高腳鳥蛋≧1",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"提示：使用煎高腳鳥蛋會煮出早餐鍋",equip:0,test:(N,T)=>N.tallbirdegg&&T.veggie&&T.veggie>=1,ex:[["tallbirdegg","carrot","carrot","carrot"],["tallbirdegg","potato","onion","carrot"]]},
+{id:"bananapop",zh:"香蕉冰棒",en:"Banana Pop",warly:0,h:12.5,hp:20,sn:33,pri:20,eff:"",condA:"冰度≧1\n肉度、魚度=0",condS:"樹枝≧1\n香蕉≧1",perish:3,perishI:6,ftype:"素食",temp:"冷食（−40°）/ 持續約 45 秒",note:"",equip:0,test:(N,T)=>N.cave_banana&&T.frozen&&N.twigs&&!T.meat&&!T.fish,ex:[["cave_banana","ice","ice","twigs"],["cave_banana","ice","twigs","twigs"]]},
+{id:"bananajuice",zh:"香蕉奶昔",en:"Banana Shake",warly:0,h:25,hp:8,sn:33,pri:1,eff:"",condA:"肉度、魚度、怪物度=0",condS:"香蕉≧2",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>(n(N.cave_banana))>=2&&!T.meat&&!T.fish&&!T.monster,ex:[["cave_banana","cave_banana","carrot","carrot"],["cave_banana","cave_banana","pumpkin","carrot"]]},
+{id:"figatoni",zh:"無花果通心粉",en:"Figatoni",warly:0,h:56.25,hp:30,sn:15,pri:30,eff:"",condA:"菜度≧2\n肉度=0",condS:"無花果≧1",perish:6,perishI:12,ftype:"素食",temp:"—",note:"提示：無花果料理中最推薦製作",equip:0,test:(N,T)=>N.fig&&T.veggie&&T.veggie>=2&&!T.meat,ex:[["fig","carrot","carrot","carrot"],["fig","potato","onion","garlic"]]},
+{id:"figkabab",zh:"無花果烤串",en:"Figkabab",warly:0,h:37.5,hp:20,sn:10,pri:30,eff:"",condA:"肉度≧1\n怪物度≦1",condS:"樹枝≧1\n無花果≧1",perish:15,perishI:30,ftype:"肉食",temp:"熱食（+40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>N.fig&&N.twigs&&T.meat&&T.meat>=1&&(!T.monster||T.monster<=1),ex:[["fig","twigs","smallmeat","smallmeat"],["fig","twigs","meat","carrot"]]},
+{id:"koalefig_trunk",zh:"無花果釀象鼻",en:"Fig-Stuffed Trunk",warly:0,h:150,hp:60,sn:15,pri:40,eff:"",condA:"",condS:"無花果≧1\n(象鼻≧1 或 冬象鼻≧1)",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>(N.trunk_summer||N.trunk_winter)&&N.fig,ex:[["trunk_summer","fig","carrot","carrot"],["trunk_winter","fig","fig","potato"]]},
+{id:"frognewton",zh:"無花果蛙腿三明治",en:"Figgy Frogwich",warly:0,h:25,hp:20,sn:5,pri:1,eff:"",condA:"",condS:"蛙腿≧1\n無花果≧1",perish:15,perishI:30,ftype:"肉食",temp:"熱食（+40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>N.fig&&N.froglegs,ex:[["fig","froglegs","berries","berries"]]},
+{id:"leafloaf",zh:"葉肉糕",en:"Leafy Meatloaf",warly:0,h:37.5,hp:8,sn:5,pri:25,eff:"",condA:"",condS:"葉肉≧2",perish:20,perishI:40,ftype:"肉食",temp:"—",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>(n(N.plantmeat))>=2,ex:[["plantmeat","plantmeat","carrot","carrot"]]},
+{id:"leafymeatburger",zh:"素食堡",en:"Veggie Burger",warly:0,h:37.5,hp:30,sn:33,pri:26,eff:"",condA:"菜度≧2",condS:"洋蔥≧1\n葉肉≧1",perish:6,perishI:12,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.plantmeat&&N.onion&&T.veggie&&T.veggie>=2,ex:[["plantmeat","onion","carrot","carrot"]]},
+{id:"meatysalad",zh:"牛肉綠葉菜",en:"Beefy Greens",warly:0,h:75,hp:40,sn:5,pri:25,eff:"",condA:"菜度≧3",condS:"葉肉≧1",perish:6,perishI:12,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.plantmeat&&T.veggie&&T.veggie>=3,ex:[["plantmeat","tomato","tomato","carrot"]]},
+{id:"barnaclepita",zh:"藤壺口袋餅",en:"Barnacle Pita",warly:0,h:37.5,hp:20,sn:5,pri:25,eff:"",condA:"菜度≧0.5",condS:"藤壺≧1",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"提示：不適合大量生產(偏低報酬率)",equip:0,test:(N,T)=>N.barnacle&&T.veggie&&T.veggie>=0.5,ex:[["barnacle","carrot","carrot","carrot"]]},
+{id:"barnaclesushi",zh:"藤壺壽司",en:"Barnacle Nigiri",warly:0,h:37.5,hp:40,sn:15,pri:30,eff:"",condA:"蛋度≧1",condS:"海帶≧1\n藤壺≧1",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.barnacle&&N.kelp&&T.egg&&T.egg>=1,ex:[["barnacle","kelp","kelp","egg"]]},
+{id:"barnaclinguine",zh:"藤壺中細麵",en:"Barnacle Linguine",warly:0,h:75,hp:30,sn:20,pri:30,eff:"",condA:"菜度≧2",condS:"藤壺≧2",perish:6,perishI:12,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>(n(N.barnacle))>=2&&T.veggie&&T.veggie>=2,ex:[["barnacle","barnacle","carrot","carrot"]]},
+{id:"shroomcake",zh:"蘑菇蛋糕",en:"Mushy Cake",warly:0,h:25,hp:0,sn:10,pri:30,eff:"清除催眠效果並提升催眠抗性",condA:"",condS:"綠蘑菇≧1\n藍蘑菇≧1\n紅蘑菇≧1\n月亮蘑菇≧1",perish:15,perishI:30,ftype:"好東西",temp:"—",note:"",equip:0,test:(N,T)=>N.moon_cap&&N.red_cap&&N.blue_cap&&N.green_cap,ex:[["moon_cap","red_cap","blue_cap","green_cap"]]},
+{id:"sweettea",zh:"舒緩茶",en:"Soothing Tea",warly:0,h:0,hp:3,sn:15,pri:1,eff:"60秒內每2秒回復1理智",condA:"糖度≧1\n冰度≧1\n怪物度、菜度、肉度、魚度、蛋度、脂肪度、乳製品度、不可食用度=0",condS:"必忘我≧1",perish:3,perishI:6,ftype:"通用",temp:"熱食（+40°）/ 持續約 15 秒",note:"",equip:0,test:(N,T)=>N.forgetmelots&&T.sweetener&&T.frozen&&!T.monster&&!T.veggie&&!T.meat&&!T.fish&&!T.egg&&!T.fat&&!T.dairy&&!T.inedible,ex:[["forgetmelots","honey","ice","ice"]]},
+{id:"vegstinger",zh:"蔬菜雞尾酒",en:"Vegetable Stinger",warly:0,h:25,hp:3,sn:33,pri:15,eff:"",condA:"菜度>2\n冰度≧1\n肉度、不可食用度、蛋度=0",condS:"(蘆筍≧1 或 番茄≧1)",perish:15,perishI:30,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>(N.asparagus||N.tomato)&&T.veggie&&T.veggie>2&&T.frozen&&!T.meat&&!T.inedible&&!T.egg,ex:[["asparagus","asparagus","asparagus","ice"],["tomato","tomato","carrot","ice"]]},
+{id:"frozenbananadaiquiri",zh:"冰香蕉凍唇蜜",en:"Frozen Banana Daiquiri",warly:0,h:18.75,hp:30,sn:15,pri:2,eff:"",condA:"冰度≧1\n肉度、魚度=0",condS:"香蕉≧1",perish:15,perishI:30,ftype:"好東西",temp:"冷食（−40°）/ 持續約 80 秒",note:"",equip:0,test:(N,T)=>N.cave_banana&&T.frozen&&T.frozen>=1&&!T.meat&&!T.fish,ex:[["cave_banana","ice","ice","ice"],["cave_banana","cave_banana","ice","carrot"]]},
+{id:"barnaclestuffedfishhead",zh:"釀魚頭",en:"Stuffed Fish Heads",warly:0,h:75,hp:20,sn:0,pri:26,eff:"",condA:"魚度≧1.25",condS:"藤壺≧1",perish:3,perishI:6,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>N.barnacle&&T.fish&&T.fish>=1.25,ex:[["barnacle","fishmeat_small","fishmeat_small","potato"]]},
+{id:"leafymeatsouffle",zh:"果凍沙拉",en:"Jelly Salad",warly:0,h:37.5,hp:0,sn:50,pri:50,eff:"",condA:"糖度≧2",condS:"葉肉≧2",perish:6,perishI:12,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>(n(N.plantmeat))>=2&&T.sweetener&&T.sweetener>=2,ex:[["plantmeat","plantmeat","honey","honey"]]},
+{id:"bunnystew",zh:"燉兔子",en:"Bunny Stew",warly:0,h:37.5,hp:20,sn:5,pri:1,eff:"",condA:"0.5 ≦ 肉度 < 1\n冰度≧2\n不可食用度=0",condS:"—",perish:10,perishI:20,ftype:"肉食",temp:"熱食（+40°）/ 持續約 15 秒",note:"",equip:0,test:(N,T)=>T.meat&&T.meat<1&&T.frozen&&T.frozen>=2&&!T.inedible,ex:[["smallmeat","ice","ice","tomato"]]},
+{id:"shroombait",zh:"酿夜帽",en:"Stuffed Night Cap",warly:0,h:18.75,hp:-20,sn:-15,pri:30,eff:"食用後陷入昏睡",condA:"",condS:"怪物肉≧1\n月亮蘑菇≧2",perish:15,perishI:30,ftype:"肉食",temp:"—",note:"提示：用於使食肉生物入睡",equip:0,test:(N,T)=>(n(N.moon_cap))>=2&&N.monstermeat,ex:[["moon_cap","moon_cap","monstermeat","carrot"]]},
+{id:"nightmarepie",zh:"恐怖國王餅",en:"Grim Galette",warly:1,h:25,hp:1,sn:5,pri:30,eff:"食用時交換當前生命與理智的百分比",condA:"",condS:"洋蔥≧1\n馬鈴薯≧1\n惡夢燃料=2",perish:10,perishI:20,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>n(N.nightmarefuel)===2&&N.potato&&N.onion,ex:[["nightmarefuel","nightmarefuel","potato","onion"]]},
+{id:"voltgoatjelly",zh:"伏特羊角凍",en:"Volt Goat Chaud-Froid",warly:1,h:37.5,hp:3,sn:10,pri:30,eff:"獲得一段時間的電擊攻擊",condA:"糖度≧2\n肉度=0",condS:"伏特羊角≧1",perish:10,perishI:20,ftype:"好東西",temp:"—",note:"",equip:0,test:(N,T)=>N.lightninggoathorn&&(T.sweetener&&T.sweetener>=2)&&!T.meat,ex:[["lightninggoathorn","honey","honey","berries"]]},
+{id:"glowberrymousse",zh:"光莓慕斯",en:"Glow Berry Mousse",warly:1,h:37.5,hp:3,sn:10,pri:30,eff:"食用後身體發光一段時間",condA:"水果度≧2\n肉度、不可食用度=0",condS:"(發光漿果≧1 或 小發光漿果≧2)",perish:8,perishI:16,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>(N.wormlight||(n(N.wormlight_lesser))>=2)&&(T.fruit&&T.fruit>=2)&&!T.meat&&!T.inedible,ex:[["wormlight","berries","berries","berries"]]},
+{id:"frogfishbowl",zh:"藍帶魚排",en:"Fish Cordon Bleu",warly:1,h:37.5,hp:20,sn:-10,pri:30,eff:"一段時間免疫潮濕",condA:"魚度≧1\n不可食用度=0",condS:"蛙腿≧2",perish:8,perishI:16,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>(n(N.froglegs))>=2&&T.fish&&T.fish>=1&&!T.inedible,ex:[["froglegs","froglegs","fishmeat_small","fishmeat_small"]]},
+{id:"dragonchilisalad",zh:"辣龍椒沙拉",en:"Hot Dragon Chili Salad",warly:1,h:25,hp:-3,sn:10,pri:30,eff:"提供保暖（不會被降溫抵消）",condA:"肉度、不可食用度、蛋度=0",condS:"辣椒≧1\n火龍果≧1",perish:15,perishI:30,ftype:"素食",temp:"熱食（+40°）/ 持續約 240 秒",note:"",equip:0,test:(N,T)=>N.dragonfruit&&N.pepper&&!T.meat&&!T.inedible&&!T.egg,ex:[["dragonfruit","pepper","carrot","carrot"]]},
+{id:"gazpacho",zh:"蘆筍冷湯",en:"Asparagazpacho",warly:1,h:25,hp:3,sn:10,pri:30,eff:"提供降溫",condA:"冰度≧2",condS:"蘆筍≧2",perish:15,perishI:30,ftype:"素食",temp:"冷食（−40°）/ 持續約 240 秒",note:"",equip:0,test:(N,T)=>(n(N.asparagus))>=2&&(T.frozen&&T.frozen>=2),ex:[["asparagus","asparagus","ice","ice"]]},
+{id:"potatosouffle",zh:"蓬鬆土豆蛋奶酥",en:"Puffed Potato Soufflé",warly:1,h:37.5,hp:20,sn:15,pri:30,eff:"",condA:"蛋度≧1\n肉度、不可食用度=0",condS:"馬鈴薯≧2",perish:10,perishI:20,ftype:"素食",temp:"—",note:"提示：不推薦製作(低報酬率)",equip:0,test:(N,T)=>(n(N.potato))>=2&&T.egg&&!T.meat&&!T.inedible,ex:[["potato","potato","egg","carrot"]]},
+{id:"monstertartare",zh:"怪物韃靼",en:"Monster Tartare",warly:1,h:62.5,hp:-20,sn:-20,pri:30,eff:"",condA:"怪物度≧2\n不可食用度=0",condS:"—",perish:10,perishI:20,ftype:"肉食（怪物）",temp:"—",note:"",equip:0,test:(N,T)=>T.monster&&T.monster>=2&&!T.inedible,ex:[["monstermeat","monstermeat","carrot","carrot"]]},
+{id:"freshfruitcrepes",zh:"鮮果可麗餅",en:"Fresh Fruit Crepes",warly:1,h:150,hp:60,sn:15,pri:30,eff:"",condA:"水果度≧1.5",condS:"蜂蜜≧1\n奶油≧1",perish:10,perishI:20,ftype:"素食",temp:"—",note:"",equip:0,test:(N,T)=>T.fruit&&T.fruit>=1.5&&N.butter&&N.honey,ex:[["dragonfruit","butter","honey","berries"]]},
+{id:"bonesoup",zh:"骨頭湯",en:"Bone Bouillon",warly:1,h:150,hp:32,sn:5,pri:30,eff:"",condA:"1 ≦ 不可食用度 < 3",condS:"洋蔥≧1\n骨頭碎片=2",perish:10,perishI:20,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>n(N.boneshard)===2&&N.onion&&(T.inedible&&T.inedible<3),ex:[["boneshard","boneshard","onion","carrot"]]},
+{id:"moqueca",zh:"海鮮雜燴",en:"Moqueca",warly:1,h:112.5,hp:60,sn:33,pri:30,eff:"",condA:"魚度≧0.5\n不可食用度=0",condS:"番茄≧1\n洋蔥≧1",perish:8,perishI:16,ftype:"肉食",temp:"—",note:"",equip:0,test:(N,T)=>T.fish&&N.onion&&N.tomato&&!T.inedible,ex:[["fishmeat","onion","tomato","carrot"]]},
+{id:"batnosehat",zh:"牛奶帽",en:"Milkmade Hat",warly:0,h:null,hp:null,sn:null,pri:55,eff:"裝備後持續恢復飢餓度",condA:"乳製品度≧1",condS:"海帶≧1\n裸露鼻孔≧1",perish:15,perishI:30,ftype:"裝備（不可食用）",temp:"—",note:"提示：此物品烹飪完成後為裝備，不可直接食用",equip:1,test:(N,T)=>N.batnose&&N.kelp&&T.dairy&&T.dairy>=1,ex:[["batnose","kelp","milkywhites","twigs"],["batnose","kelp","butter","ice"]]}
+];
+const R={}; RECIPES.forEach(r=>R[r.id]=r);
+
+/* ============ 引擎 ============ */
+function ingData(ids){
+  const N={},T={};
+  ids.forEach(id=>{const f=F[id]; if(!f)return; N[id]=(N[id]||0)+1; for(const k in f.tags){T[k]=(T[k]||0)+f.tags[k];}});
+  return {N,T};
+}
+function cook(ids){
+  const {N,T}=ingData(ids); let best=null;
+  for(const r of RECIPES){let ok=false; try{ok=r.test(N,T);}catch(e){ok=false;} if(ok){if(!best||r.pri>best.pri)best=r;}}
+  return best;
+}
+// 找出用 avail 池 + 必含 req 能做出的所有料理（回傳 {recipeId:範例組合}）
+function makeable(avail,req){
+  req=req.filter(Boolean);
+  const res={};
+  if(req.length>4)return res;
+  const slots=4-req.length, pool=avail, nP=pool.length, combo=[];
+  function rec(start,left){
+    if(left===0){const ids=req.concat(combo); const r=cook(ids); if(r&&!res[r.id])res[r.id]=ids.slice(); return;}
+    for(let i=start;i<nP;i++){combo.push(pool[i]); rec(i,left-1); combo.pop();}
+  }
+  rec(0,slots);
+  return res;
+}
+
+/* ============ 介面工具 ============ */
+function statHTML(arr){
+  if(!arr)return '<span style="color:var(--muted)">—</span>';
+  const f=(v,cls)=>`<span class="st"><span class="dot ${cls}"></span><span class="${v>0?'pos':(v<0?'neg':'')}">${v>0?'+':''}${v}</span></span>`;
+  return `<div class="stats">${f(arr[0],'d-h')}${f(arr[1],'d-hp')}${f(arr[2],'d-s')}</div>`;
+}
+function tagLabel(k){return ({meat:'肉',monster:'怪物',fish:'魚',veggie:'菜',fruit:'水果',egg:'蛋',sweetener:'糖',dairy:'乳',fat:'脂肪',frozen:'冰凍',inedible:'不可食用',magic:'魔法',decoration:'裝飾',seed:'種子'})[k]||k;}
+function tagsHTML(tags){return '<div class="tags">'+Object.keys(tags).map(k=>`<span class="tag">${tagLabel(k)} ${tags[k]}</span>`).join('')+'</div>';}
+
+// 解析每道食譜「以名字明確要求」的食材（定義性成分），從 test 函式原始碼擷取 N.xxx
+function namedOf(r){const s=r.test.toString();const set=new Set();let m;const re=/N\.([a-z_0-9]+)/g;while(m=re.exec(s)){const id=m[1].replace(/_cooked$/,'');if(F[id])set.add(id);}return [...set];}
+// 解析食譜「正向要求」的屬性（T.xxx，且不是 !T.xxx）
+function reqTagsOf(r){const s=r.test.toString();const set=new Set();let m;const re=/(!?)T\.([a-z]+)\b/g;while(m=re.exec(s)){if(m[1]!=='!')set.add(m[2]);}return [...set];}
+// 小分類：成員少，等同「必需該類別的任一成員」→ 該類別所有食材都視為專屬料理
+const SMALL_CATS=['egg','frozen','sweetener','dairy'];
+// 食材頁「可製成料理」= 指名必需該食材的食譜 ＋（小分類）需要該屬性的食譜
+const foodToRecipes={};
+function _addFR(id,rid){const a=(foodToRecipes[id]=foodToRecipes[id]||[]);if(!a.includes(rid))a.push(rid);}
+RECIPES.forEach(r=>{if(r.id==='wetgoop')return;
+  namedOf(r).forEach(id=>_addFR(id,r.id));
+  reqTagsOf(r).filter(t=>SMALL_CATS.includes(t)).forEach(t=>{FOODS.forEach(f=>{if(f.tags[t]>0)_addFR(f.id,r.id);});});
+});
+
+// 範例產生：以定義性成分為基底，其餘空格從「符合條件的常見食材」隨機取用當填充物，經 cook() 驗證後採用。
+// 填充物只出現在範例展示，不影響上面的食材→料理歸納。
+const COMMON_POOL=FOODS.filter(f=>f.cat==='common'&&!f.noeat).map(f=>f.id);
+function genExamples(r){
+  if(r.id==='wetgoop')return r.ex;
+  const named=namedOf(r), out=[], seen=new Set();
+  for(let a=0;a<2500&&out.length<2;a++){
+    let combo=named.slice();
+    if(combo.length>4)break;
+    while(combo.length<4)combo.push(COMMON_POOL[Math.floor(Math.random()*COMMON_POOL.length)]);
+    const res=cook(combo);
+    if(res&&res.id===r.id){const k=[...combo].sort().join('|');if(!seen.has(k)){seen.add(k);out.push(combo);}}
+  }
+  return out.length?out:r.ex; // 產生失敗（例如需要特殊填充物）則用內建範例
+}
+RECIPES.forEach(r=>{r._ex=genExamples(r);});
+
+/* ============ TAB1 食材 ============ */
+function renderFoods(){
+  const q=(document.getElementById('foodSearch').value||'').toLowerCase();
+  const cat=document.querySelector('#foodCatSeg .active').dataset.c;
+  ['common','special'].forEach(c=>{
+    const box=document.getElementById(c==='common'?'foodsCommon':'foodsSpecial');
+    if(cat!=='all'&&cat!==c){box.innerHTML='';return;}
+    const list=FOODS.filter(f=>f.cat===c&&(f.zh.toLowerCase().includes(q)||f.en.toLowerCase().includes(q)));
+    box.innerHTML=`<h2 class="sec">${c==='common'?'常見食材':'特殊食材'}（${list.length}）</h2><div class="grid">`+
+      list.map(f=>{
+        const rec=(foodToRecipes[f.id]||[]);
+        const rlinks=rec.length?`<div class="rowlbl">必需此食材的料理（點擊跳轉）：</div><div class="rlist">`+rec.map(rid=>`<span class="rlink" onclick="gotoRecipe('${rid}')">${R[rid].zh}</span>`).join('')+`</div>`:'<div class="rowlbl" style="color:var(--muted)">必需此食材的料理：無（此為通用/填充食材，可用於多種料理但非必需成分）</div>';
+        return `<div class="card" id="food-${f.id}">
+          <h3><img class="cardimg" src="images/foods/${f.id}.png" onerror="this.style.display='none'" alt="">${f.zh}<span class="en">${f.en}</span><span class="badge ${f.cat==='common'?'b-common':'b-special'}">${f.cat==='common'?'常見':'特殊'}</span></h3>
+          <div class="rowlbl">生吃恢復：</div>${statHTML(f.noeat?null:f.raw)}
+          <div class="rowlbl">煮熟恢復：</div>${statHTML(f.cooked)}
+          <div class="rowlbl">烹飪鍋屬性：</div>${tagsHTML(f.tags)}
+          <div class="obtain">📍 ${f.obtain}</div>
+          ${f.note?`<div class="hintnote">💡 ${f.note}</div>`:""}
+          ${rlinks}
+        </div>`;
+      }).join('')+`</div>`;
+  });
+}
+
+/* ============ TAB2 食譜 ============ */
+function metaLine(r){
+  const parts=[];
+  if(r.ftype)parts.push('類型：'+r.ftype);
+  if(r.perish!=null)parts.push(typeof r.perish==='number'?('腐爛：'+r.perish+' 天（冰箱 '+r.perishI+' 天）'):('腐爛：'+r.perish));
+  if(r.temp&&r.temp!=='—')parts.push(r.temp);
+  return parts.length?`<div class="meta2">${parts.join('　｜　')}</div>`:'';
+}
+function condBlock(r){
+  const a=r.condA?`<div class="cond"><b>食物屬性條件：</b><br>${r.condA.replace(/\n/g,'<br>')}</div>`:'';
+  const s=(r.condS&&r.condS!=='—')?`<div class="cond"><b>特殊食材要求：</b><br>${r.condS.replace(/\n/g,'<br>')}</div>`:'';
+  return a+s;
+}
+function recipeCard(r){
+  const warly=r.warly?`<span class="badge b-warly">沃利專屬</span>`:'';
+  const ex=(r._ex||r.ex).map(c=>`<div class="ex">`+c.map(id=>`<span class="flink" onclick="gotoFood('${id}')">${F[id]?F[id].zh:id}</span>`).join('、')+`</div>`).join('');
+  const stats=r.equip?`<div class="eff">🎩 此為便攜鍋做出的<b>裝備</b>（非食物），不可直接食用</div>`:statHTML([r.h,r.hp,r.sn]);
+  return `<div class="card" id="recipe-${r.id}">
+    <h3><img class="cardimg" src="images/recipes/${r.id}.png" onerror="this.style.display='none'" alt="">${r.zh}<span class="en">${r.en}</span>${warly}</h3>
+    ${stats}
+    ${r.eff?`<div class="eff">✨ ${r.eff}</div>`:''}
+    ${r.note?`<div class="hintnote">💡 ${r.note}</div>`:""}
+    <div class="rowlbl">製作條件 <span class="pri">（優先度：${r.pri}）</span></div>
+    ${condBlock(r)}
+    ${metaLine(r)}
+    <div class="rowlbl">菜譜範例：</div>${ex}
+    ${r.warly?'<div class="warlynote">※ 需沃利的便攜烹飪鍋製作；做好後其他角色也能正常食用，無減益</div>':''}
+  </div>`;
+}
+function renderRecipes(){
+  const q=(document.getElementById('recipeSearch').value||'').toLowerCase();
+  const s=document.querySelector('#recipeSort .active').dataset.s;
+  const wo=document.getElementById('warlyOnly').checked;
+  let list=RECIPES.filter(r=>r.id!=='wetgoop'&&(!wo||r.warly)&&(r.zh.toLowerCase().includes(q)||r.en.toLowerCase().includes(q)));
+  list.sort((a,b)=> s==='pri'? (b.pri-a.pri) : (b[s]-a[s]));
+  document.getElementById('recipeList').innerHTML=list.map(recipeCard).join('');
+}
+
+/* ============ TAB3 智能查找 ============ */
+let mode='have';
+function buildChecklists(){
+  ['common','special'].forEach(c=>{
+    const box=document.getElementById(c==='common'?'chkCommon':'chkSpecial');
+    box.innerHTML=FOODS.filter(f=>f.cat===c).map(f=>`<label><input type="checkbox" class="ck" value="${f.id}">${f.zh}</label>`).join('');
+  });
+  // 指定食材：可輸入文字自動篩選（datalist）
+  document.getElementById('foodDL').innerHTML=FOODS.map(f=>`<option value="${f.zh}">${f.en}</option>`).join('');
+}
+// 將輸入文字解析成食材 id（支援中/英、完整或部分比對）
+function resolveFood(str){
+  if(!str)return null; const t=str.trim(); if(!t)return null; const q=t.toLowerCase();
+  let f=FOODS.find(x=>x.zh===t||x.en.toLowerCase()===q);
+  if(!f)f=FOODS.find(x=>x.zh.includes(t)||x.en.toLowerCase().includes(q));
+  return f?f.id:null;
+}
+function checkedIds(){return [...document.querySelectorAll('.ck:checked')].map(e=>e.value);}
+let lastResults=null;
+function runFinder(){
+  const checked=checkedIds();
+  const avail = mode==='have' ? checked : FOODS.filter(f=>!checked.includes(f.id)).map(f=>f.id);
+  const req=[0,1,2,3].map(i=>resolveFood(document.getElementById('spec'+i).value)).filter(Boolean);
+  const pool=[...new Set(avail.concat(req))];
+  if(pool.length===0){document.getElementById('resCount').textContent='請先勾選食材或指定食材。';document.getElementById('resList').innerHTML='';document.getElementById('sortRow').style.display='none';return;}
+  if(pool.length>46){document.getElementById('resCount').textContent=`可用食材過多（${pool.length}種），請多勾選一些「擁有」/「排除」或加入指定食材以縮小範圍。`;document.getElementById('resList').innerHTML='';document.getElementById('sortRow').style.display='none';return;}
+  const res=makeable(pool,req);
+  let ids=Object.keys(res).filter(id=>id!=='wetgoop');
+  const types=[...document.querySelectorAll('.tk:checked')].map(e=>e.value);
+  if(types.length)ids=ids.filter(id=>{const t=R[id].ftype||'';return types.some(x=>t.includes(x));});
+  lastResults={ids,res};
+  document.getElementById('sortRow').style.display=ids.length?'flex':'none';
+  document.querySelector('#resSort .active')?.classList.remove('active');
+  document.querySelector('#resSort [data-s=pri]').classList.add('active');
+  renderResults('pri');
+}
+function renderResults(sortKey){
+  if(!lastResults)return;
+  let {ids,res}=lastResults;
+  ids=[...ids].sort((a,b)=> sortKey==='pri'?(R[b].pri-R[a].pri):(R[b][sortKey]-R[a][sortKey]));
+  document.getElementById('resCount').textContent=`共 ${ids.length} 道可製作料理`;
+  document.getElementById('resList').innerHTML=ids.map(id=>{
+    const r=R[id]; const combo=res[id];
+    const warly=r.warly?`<span class="badge b-warly">沃利專屬</span>`:'';
+    return `<div class="card">
+      <h3><img class="cardimg" src="images/recipes/${r.id}.png" onerror="this.style.display='none'" alt="">${r.zh}<span class="en">${r.en}</span>${warly}</h3>
+      ${r.equip?`<div class="eff">🎩 裝備（非食物）</div>`:statHTML([r.h,r.hp,r.sn])}
+      ${r.eff?`<div class="eff">✨ ${r.eff}</div>`:''}
+      <div class="rowlbl">可用你的食材這樣做：</div>
+      <div class="ex">${combo.map(x=>F[x]?F[x].zh:x).join('、')}</div>
+      <div class="pri">優先度：${r.pri}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ============ 導覽/事件 ============ */
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id===t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+}
+function gotoRecipe(id){showTab('recipes');document.getElementById('recipeSearch').value='';document.getElementById('warlyOnly').checked=false;renderRecipes();setTimeout(()=>{const el=document.getElementById('recipe-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='2px solid var(--accent)';setTimeout(()=>el.style.outline='',1600);}},60);}
+function gotoFood(id){showTab('foods');const seg=document.querySelector('#foodCatSeg .active');document.querySelectorAll('#foodCatSeg button').forEach(b=>b.classList.toggle('active',b.dataset.c==='all'));document.getElementById('foodSearch').value='';renderFoods();setTimeout(()=>{const el=document.getElementById('food-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='2px solid var(--accent2)';setTimeout(()=>el.style.outline='',1600);}},60);}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.getElementById('foodSearch').oninput=renderFoods;
+document.querySelectorAll('#foodCatSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#foodCatSeg button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderFoods();});
+document.getElementById('recipeSearch').oninput=renderRecipes;
+document.getElementById('warlyOnly').onchange=renderRecipes;
+document.querySelectorAll('#recipeSort button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#recipeSort button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderRecipes();});
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.m;document.getElementById('modeHint').innerHTML=mode==='have'?'勾選你家中<b>擁有</b>的食材；未勾選的視為沒有。':'勾選你家中<b>沒有</b>的食材（排除法）；未勾選的都視為可用。';});
+document.getElementById('clearChk').onclick=()=>{document.querySelectorAll('.ck').forEach(e=>e.checked=false);};
+document.getElementById('doSearch').onclick=runFinder;
+document.querySelectorAll('#resSort button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#resSort button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderResults(b.dataset.s);});
+
+/* init */
+renderFoods();renderRecipes();buildChecklists();
+</script>
+</body>
+</html>
