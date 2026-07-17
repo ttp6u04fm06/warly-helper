@@ -80,6 +80,7 @@ details.fold>summary{cursor:pointer;padding:10px 12px;font-weight:700;color:var(
     <button data-tab="foods" class="active">① 食材資訊</button>
     <button data-tab="recipes">② 食譜大全</button>
     <button data-tab="finder">③ 智能查找</button>
+    <button data-tab="rotation">④ 季節輪耕</button>
   </nav>
 </header>
 <main>
@@ -157,6 +158,39 @@ details.fold>summary{cursor:pointer;padding:10px 12px;font-weight:700;color:var(
     <div class="count" id="resCount"></div>
     <div id="resList" class="grid"></div>
   </section>
+  <!-- TAB 4 季節輪耕 -->
+  <section id="rotation" class="tab">
+    <h2 class="sec">作物資料表（14 種農地作物）</h2>
+    <div class="hint">3 種養分：催長劑、堆肥、糞肥。每階段的養分變化為遊戲原始數值（負＝該階段消耗、正＝該階段產出），同時列出一般種子在各季節長成該作物的機率（綠＝當季／喜好季節）。</div>
+    <div id="cropTable" class="grid"></div>
+    <h2 class="sec">季節輪耕智能查找</h2>
+    <div class="toolbar">
+      <span style="font-size:13px">當前季節：</span>
+      <div class="seg" id="seasonSeg">
+        <button data-s="autumn" class="active">秋</button>
+        <button data-s="winter">冬</button>
+        <button data-s="spring">春</button>
+        <button data-s="summer">夏</button>
+      </div>
+      <span style="font-size:13px">目標：</span>
+      <div class="seg" id="rotMode">
+        <button data-m="balance" class="active">自給平衡為主</button>
+        <button data-m="giant">巨化作物為主</button>
+      </div>
+    </div>
+    <div class="specrow">
+      <div class="fld"><label>想種的作物（可留空）</label><input id="rotTarget" list="cropDL" placeholder="輸入作物名…" autocomplete="off"></div>
+      <button class="searchbtn" id="doRot">產生推薦組合</button>
+      <button class="rlink" id="cropAll">全選種子</button>
+      <button class="rlink" id="cropNone">全不選</button>
+    </div>
+    <datalist id="cropDL"></datalist>
+    <details class="fold" open><summary>家中擁有的種子（勾選）</summary><div class="chk" id="cropChk"></div></details>
+    <div class="hint">推薦會優先當季作物；「自給平衡」重視土壤養分不枯竭，「巨化作物」重視當季＋需水一致＋不缺肥（利於長出巨大作物）。</div>
+    <div class="count" id="rotCount"></div>
+    <div id="rotList" class="grid"></div>
+  </section>
+
 </main>
 
 <script>
@@ -449,6 +483,101 @@ document.getElementById('doSearch').onclick=runFinder;
 document.querySelectorAll('#resSort button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#resSort button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderResults(b.dataset.s);});
 
 /* init */
+/* ============ TAB4 季節輪耕 ============ */
+const CROPS=[
+ {"id":"carrot","zh":"胡蘿蔔","seed":"橢圓形種子","seasons":["autumn","winter","spring"],"water":"low","waterPct":0.75,"ferti":{"g":-4,"c":2,"m":2},"germ":{"autumn":13.11,"winter":16.33,"spring":12.31,"summer":7.84}},
+ {"id":"corn","zh":"玉米","seed":"簇狀種子","seasons":["autumn","spring","summer"],"water":"low","waterPct":0.75,"ferti":{"g":2,"c":-4,"m":2},"germ":{"autumn":13.11,"winter":8.16,"spring":12.31,"summer":15.69}},
+ {"id":"potato","zh":"馬鈴薯","seed":"毛茸茸的種子","seasons":["autumn","winter","spring"],"water":"low","waterPct":0.75,"ferti":{"g":2,"c":2,"m":-4},"germ":{"autumn":13.11,"winter":16.33,"spring":12.31,"summer":7.84}},
+ {"id":"tomato","zh":"番茄","seed":"帶刺的種子","seasons":["autumn","spring","summer"],"water":"high","waterPct":3.5,"ferti":{"g":-2,"c":-2,"m":4},"germ":{"autumn":13.11,"winter":8.16,"spring":12.31,"summer":15.69}},
+ {"id":"asparagus","zh":"蘆筍","seed":"筒狀種子","seasons":["winter","spring"],"water":"low","waterPct":0.75,"ferti":{"g":2,"c":-4,"m":2},"germ":{"autumn":2.62,"winter":6.53,"spring":4.92,"summer":3.14}},
+ {"id":"eggplant","zh":"茄子","seed":"漩渦種子","seasons":["autumn","spring"],"water":"med","waterPct":2,"ferti":{"g":2,"c":2,"m":-4},"germ":{"autumn":5.25,"winter":3.27,"spring":4.92,"summer":3.14}},
+ {"id":"pumpkin","zh":"南瓜","seed":"尖種子","seasons":["autumn","winter"],"water":"med","waterPct":2,"ferti":{"g":-4,"c":2,"m":2},"germ":{"autumn":5.25,"winter":6.53,"spring":2.46,"summer":3.14}},
+ {"id":"watermelon","zh":"西瓜","seed":"方形種子","seasons":["spring","summer"],"water":"high","waterPct":3.5,"ferti":{"g":4,"c":-2,"m":-2},"germ":{"autumn":2.62,"winter":3.27,"spring":4.92,"summer":6.27}},
+ {"id":"dragonfruit","zh":"火龍果","seed":"球莖狀種子","seasons":["spring","summer"],"water":"med","waterPct":2,"ferti":{"g":4,"c":4,"m":-8},"germ":{"autumn":1.31,"winter":1.63,"spring":2.46,"summer":3.14}},
+ {"id":"durian","zh":"榴槤","seed":"脆籽莢","seasons":["spring"],"water":"low","waterPct":0.75,"ferti":{"g":4,"c":-8,"m":4},"germ":{"autumn":1.31,"winter":1.63,"spring":2.46,"summer":1.57}},
+ {"id":"garlic","zh":"大蒜","seed":"種子莢","seasons":["autumn","winter","spring","summer"],"water":"low","waterPct":0.75,"ferti":{"g":4,"c":-8,"m":4},"germ":{"autumn":2.62,"winter":3.27,"spring":2.46,"summer":3.14}},
+ {"id":"onion","zh":"洋蔥","seed":"尖形種子","seasons":["autumn","spring","summer"],"water":"med","waterPct":2,"ferti":{"g":-8,"c":4,"m":4},"germ":{"autumn":2.62,"winter":1.63,"spring":2.46,"summer":3.14}},
+ {"id":"pepper","zh":"辣椒","seed":"狀種子","seasons":["autumn","summer"],"water":"low","waterPct":0.75,"ferti":{"g":4,"c":4,"m":-8},"germ":{"autumn":2.62,"winter":1.63,"spring":1.23,"summer":3.14}},
+ {"id":"pomegranate","zh":"石榴","seed":"風飄來的種子","seasons":["spring","summer"],"water":"med","waterPct":2,"ferti":{"g":-8,"c":4,"m":4},"germ":{"autumn":1.31,"winter":1.63,"spring":2.46,"summer":3.14}}
+];
+
+const CC={}; CROPS.forEach(c=>CC[c.id]=c);
+const FNAME={g:"催長劑",c:"堆肥",m:"糞肥"};
+const WLV={low:"低",med:"中",high:"高"};
+const SSN={autumn:"秋",winter:"冬",spring:"春",summer:"夏"};
+let rotMode="balance", rotSeason="autumn";
+function cNet(ids){const net={g:0,c:0,m:0};ids.forEach(id=>{const f=CC[id].ferti;net.g+=f.g;net.c+=f.c;net.m+=f.m;});return net;}
+function inSeason(ids,s){return ids.filter(id=>CC[id].seasons.includes(s)).length;}
+function moistUni(ids){return new Set(ids.map(id=>CC[id].water)).size===1;}
+function scoreCombo(ids,s,mode){
+  const net=cNet(ids);
+  const vals=[net.g,net.c,net.m];
+  const def=vals.reduce((a,x)=>a+Math.max(-x,0),0);
+  const waste=vals.reduce((a,x)=>a+Math.max(x,0),0);
+  const isc=inSeason(ids,s), mu=moistUni(ids)?1:0, off=ids.length-isc;
+  if(mode==="balance") return (def===0?100:0)-def*10-waste*1.5+isc*6+mu*3;
+  return isc*20-off*10+mu*6+(def===0?15:-def*3)-waste*0.5;
+}
+function fertiRow(f){
+  return ["g","c","m"].map(k=>`<span class="${f[k]<0?'neg':'pos'}">${FNAME[k]} ${f[k]>0?"+":""}${f[k]}/階段</span>`).join("　");
+}
+function germRow(c){
+  return ["autumn","winter","spring","summer"].map(s=>{
+    const pref=c.seasons.includes(s);
+    return `<span class="${pref?'pos':''}">${SSN[s]} ${c.germ[s]}%</span>`;
+  }).join("　");
+}
+function renderCrops(){
+  document.getElementById("cropTable").innerHTML=CROPS.map(c=>{
+    return `<div class="card">
+      <h3>${c.zh}<span class="en">種子：${c.seed}</span></h3>
+      <div class="meta2">適合季節：${c.seasons.map(x=>SSN[x]).join("")}　｜　耗水：${WLV[c.water]}（${c.waterPct}%/階段）</div>
+      <div class="cond"><b>野生種子發芽率（綠＝當季）：</b>${germRow(c)}</div>
+      <div class="cond"><b>每生長階段養分變化：</b>${fertiRow(c.ferti)}</div>
+    </div>`;
+  }).join("");
+}
+function buildCropChk(){
+  document.getElementById("cropChk").innerHTML=CROPS.map(c=>`<label><input type="checkbox" class="sk" value="${c.id}" checked>${c.zh}</label>`).join("");
+  document.getElementById("cropDL").innerHTML=CROPS.map(c=>`<option value="${c.zh}">${c.seed}</option>`).join("");
+}
+function resolveCrop(str){if(!str)return null;const t=str.trim();if(!t)return null;const f=CROPS.find(c=>c.zh===t)||CROPS.find(c=>c.zh.includes(t));return f?f.id:null;}
+function rotCard(ids){
+  const net=cNet(ids);
+  const def=["g","c","m"].filter(k=>net[k]<0).map(k=>FNAME[k]+"缺"+(-net[k]));
+  const self=def.length===0;
+  const names=ids.map(id=>{const c=CC[id];const ins=c.seasons.includes(rotSeason);return `<span class="${ins?'pos':'neg'}">${c.zh}${ins?"":"(非當季)"}</span>`;}).join("、");
+  const netStr=["g","c","m"].map(k=>`${FNAME[k]} ${net[k]>0?"+":""}${net[k]}`).join("　");
+  return `<div class="card">
+    <h3>${names}</h3>
+    <div class="cond"><b>每階段養分淨值：</b>${netStr}</div>
+    <div class="meta2">${self?"✅ 土壤自給（無需持續施肥）":"⚠ 需補："+def.join("、")}　｜　需水${moistUni(ids)?"一致（好澆水）":"不一致"}　｜　當季 ${inSeason(ids,rotSeason)}/${ids.length}</div>
+    ${rotMode==="giant"?'<div class="hintnote">🌱 巨化提醒：每種作物成群密植（同種足量）、勤澆水除草、施足其消耗的肥料，才易長出巨大作物。</div>':""}
+  </div>`;
+}
+function runRotation(){
+  let pool=[...document.querySelectorAll(".sk:checked")].map(e=>e.value);
+  const target=resolveCrop(document.getElementById("rotTarget").value);
+  if(target&&!pool.includes(target))pool.push(target);
+  pool=[...new Set(pool)];
+  const cc=document.getElementById("rotCount"), cl=document.getElementById("rotList");
+  if(pool.length<2){cc.textContent="請至少勾選 2 種種子（或輸入想種的作物）。";cl.innerHTML="";return;}
+  const arr=pool, res=[];
+  const push=c=>{if(target&&!c.includes(target))return;res.push(c);};
+  for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)push([arr[i],arr[j]]);
+  for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)for(let k=j+1;k<arr.length;k++)push([arr[i],arr[j],arr[k]]);
+  res.forEach(c=>c._s=scoreCombo(c,rotSeason,rotMode));
+  res.sort((a,b)=>b._s-a._s);
+  cc.textContent=`推薦組合（依「${rotMode==="balance"?"自給平衡":"巨化作物"}」排序、${SSN[rotSeason]}季）— 共列前 ${Math.min(10,res.length)} 組`;
+  cl.innerHTML=res.slice(0,10).map(rotCard).join("");
+}
+document.querySelectorAll("#seasonSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#seasonSeg button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rotSeason=b.dataset.s;});
+document.querySelectorAll("#rotMode button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#rotMode button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rotMode=b.dataset.m;});
+document.getElementById("doRot").onclick=runRotation;
+document.getElementById("cropAll").onclick=()=>{document.querySelectorAll(".sk").forEach(e=>e.checked=true);};
+document.getElementById("cropNone").onclick=()=>{document.querySelectorAll(".sk").forEach(e=>e.checked=false);};
+renderCrops();buildCropChk();
+
 renderFoods();renderRecipes();buildChecklists();
 </script>
 </body>
